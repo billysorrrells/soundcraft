@@ -1,0 +1,33 @@
+name: Billo Rust One validation
+on:
+  push:
+    branches: ["billo/rust-one-v0.21"]
+    paths:
+      - "crates/engine/src/cmd/midi*"
+      - "crates/engine/src/cmd/midi/**"
+      - "crates/ui-egui/src/panels/midi_editor.rs"
+      - "apps/soundcraft/**"
+      - "apps/soundcraft-web/**"
+      - "tools/billo-import/**"
+      - ".github/workflows/billo-rust-one.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Native build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libasound2-dev
+      - name: Rust toolchain
+        run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Native MIDI integration tests
+        run: cargo +1.95.0 test --locked -p soundcraft-engine billo_tests
+      - name: Native UI compilation
+        run: cargo +1.95.0 check --locked -p soundcraft
+      - name: Project inspection and command serialization
+        run: cargo +1.95.0 test --manifest-path tools/billo-import/Cargo.toml
