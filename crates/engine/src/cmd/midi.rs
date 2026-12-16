@@ -7,8 +7,12 @@ use soundcraft_midi::{Note, Sequence};
 use soundcraft_model::{Clip, ClipContent, ClipId};
 use soundcraft_time::TICKS_PER_QUARTER;
 
+mod billo_patterns;
+
 pub fn specs() -> Vec<CommandSpec> {
     vec![
+        cmd!(query "midi.billo_pattern_preview", "Billo Pattern Preview", [], None, "{clip, pattern}", always, billo_patterns::preview),
+        cmd!("midi.billo_pattern", "Billo Pattern Apply", [], None, "{clip, pattern, replace?: false}", always, billo_patterns::apply),
         cmd!(query "midi.notes", "List MIDI Notes", [], None, "{clip}", always, notes),
         cmd!(
             "midi.new_clip",
