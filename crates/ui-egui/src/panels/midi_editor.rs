@@ -19,6 +19,7 @@ pub struct MidiEditorState {
     pub clip: Option<ClipId>,
     /// Rubber-band selection start (screen position).
     pub band: Option<egui::Pos2>,
+    pub billo_grid: BilloGrid,
 }
 
 impl MidiEditorState {
@@ -150,6 +151,7 @@ pub fn show(app: &mut SoundApp, ui: &mut Ui) {
     );
     let grid_ticks = grid_ticks_of(app);
     midi_toolbar(app, ui, header, cid, grid_ticks);
+    billo_grid_window(app, ui, cid);
     let s = app.engine.session_arc();
     let sr = s.sample_rate;
     let base_tick = s.tempo.samples_to_ticks(clip.start, sr);
@@ -225,10 +227,11 @@ fn grid_ticks_of(app: &SoundApp) -> i64 {
 /// The header toolbar: whole-clip MIDI operations.
 fn midi_toolbar(app: &mut SoundApp, ui: &mut Ui, header: Rect, cid: ClipId, grid_ticks: i64) {
     // Header toolbar: whole-clip MIDI operations.
-    let bar = Rect::from_min_max(pos2(header.max.x - 330.0, header.min.y + 1.0), pos2(header.max.x - 6.0, header.max.y - 1.0));
+    let bar = Rect::from_min_max(pos2(header.max.x - 420.0, header.min.y + 1.0), pos2(header.max.x - 6.0, header.max.y - 1.0));
     let mut tb = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
     tb.spacing_mut().item_spacing.x = 4.0;
     let mut op: Option<(&str, serde_json::Value)> = None;
+    if tb.small_button("Billo Rack").on_hover_text("Open the native 16-step sequencer").clicked() { app.midi.billo_grid.open = true; }
     if tb.small_button(crate::localization::text("Legato")).clicked() {
         op = Some(("event.change_duration", json!({"legato": 0})));
     }
@@ -534,4 +537,78 @@ mod tests {
         assert!(st.drag.is_none() && st.band.is_none());
         assert_eq!(st.clip, Some(ClipId(2)));
     }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct BilloGrid {
+    open: bool,
+    steps: [[bool; 16]; 4],
+    swing: u8,
+    velocity: u8,
+    repeat: bool,
+    status: String,
+}
+
+fn billo_grid_window(app: &mut SoundApp, ui: &mut Ui, cid: ClipId) {
+    if !app.midi.billo_grid.open { return; }
+    let mut g = app.midi.billo_grid.clone();
+    let mut open = g.open;
+    let mut action = None;
+    let pitches = [36, 38, 42, 46];
+    egui::Window::new("BILLO RUST ONE · Channel Rack")
+        .id(egui::Id::new("billo_channel_rack"))
+        .open(&mut open)
+        .default_width(580.0)
+        .resizable(true)
+        .show(ui.ctx(), |ui| {
+            ui.label("Compose a beat in the selected MIDI clip. Preview first, then append notes; Undo reverses the operation.");
+            ui.horizontal(|ui| {
+                ui.add(egui::Slider::new(&mut g.swing, 0..=100).text("Swing"));
+                ui.add(egui::Slider::new(&mut g.velocity, 1..=127).text("Velocity"));
+                ui.checkbox(&mut g.repeat, "Repeat to clip end");
+            });
+            if g.velocity == 0 { g.velocity = 100; }
+            ui.horizontal(|ui| {
+                if ui.button("Basic beat").clicked() {
+                    g.steps = [[false;16];4];
+                    for i in [0,8] { g.steps[0][i]=true; }
+                    for i in [4,12] { g.steps[1][i]=true; }
+                    for i in (0..16).step_by(2) { g.steps[2][i]=true; }
+                }
+                if ui.button("Clear grid").clicked() { g.steps = [[false;16];4]; }
+            });
+            egui::ScrollArea::horizontal().show(ui, |ui| {
+                egui::Grid::new("billo_steps").spacing([3.0,5.0]).show(ui, |ui| {
+                    ui.label("MIDI");
+                    for i in 0..16 { ui.label(format!("{}", i+1)); }
+                    ui.end_row();
+                    for (r,name) in ["Kick 36","Snare 38","Hat 42","Open 46"].iter().enumerate() {
+                        ui.label(*name);
+                        for i in 0..16 {
+                            let color=if g.steps[r][i] { egui::Color32::from_rgb(193,243,104) } else if (i/4)%2==0 { egui::Color32::from_rgb(54,58,66) } else {egui::Color32::from_rgb(38,42,49)};
+                            if ui.add(egui::Button::new(" ").fill(color).min_size(vec2(23.0,25.0))).clicked() { g.steps[r][i]=!g.steps[r][i]; }
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+            ui.horizontal(|ui| {
+                if ui.button("Preview notes").clicked() { action=Some("midi.billo_pattern_preview"); }
+                if ui.button("Append to clip").clicked() { action=Some("midi.billo_pattern"); }
+            });
+            ui.label(&g.status);
+            ui.small("Uses the selected track's instrument. Drum names follow General MIDI; instrument mapping may differ.");
+        });
+    g.open=open;
+    if let Some(cmd)=action {
+        let rows: Vec<_>=pitches.iter().enumerate().map(|(r,pitch)| json!({
+            "pitch":pitch,"steps":g.steps[r].iter().map(|on|json!({"on":on,"velocity":g.velocity.max(1),"gate":90})).collect::<Vec<_>>()
+        })).collect();
+        let params=json!({"clip":cid.0,"replace":false,"pattern":{"length":16,"rate":16,"swing":g.swing,"looped":g.repeat,"rows":rows,"offset":0.0}});
+        match app.run(cmd,params) {
+            Ok(v)=>g.status=if cmd.ends_with("preview") {format!("{} notes proposed (no edits).",v["count"])} else {format!("{} notes appended; undo available.",v["added"])},
+            Err(e)=>g.status=format!("Pattern refused: {e}"),
+        }
+    }
+    app.midi.billo_grid=g;
 }
