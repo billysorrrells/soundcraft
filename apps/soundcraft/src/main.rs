@@ -85,7 +85,7 @@ impl eframe::App for App {
         }
         // With the system menu bar there is no egui bar showing the window and dirty state, so the
         // title carries them; elsewhere the egui menu bar already does.
-        let app_name = os_window::name_for(os_window::identity());
+        let app_name = "Billo Rust One";
         let document = (self.0.engine.session().name.as_str(), self.0.engine.is_dirty());
         let title = if self.0.native_menu_bar {
             let section = if self.0.ui.window == soundcraft_ui_egui::MainWindow::Edit { "Edit" } else { "Mix" };
@@ -328,7 +328,7 @@ fn main() -> eframe::Result {
     let prefs = load_prefs(&env).unwrap_or_default();
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(os_window::name_for(os_window::identity()))
+            .with_title("Billo Rust One")
             .with_inner_size(sane_window_size(prefs.window_size))
             .with_maximized(prefs.window_maximized)
             .with_min_inner_size([960.0, 600.0])
@@ -381,7 +381,7 @@ fn main() -> eframe::Result {
         move || nightly_session::finish_once(&shared, shown.load(std::sync::atomic::Ordering::Relaxed))
     };
     let result = eframe::run_native(
-        os_window::name_for(os_window::identity()),
+        "Billo Rust One",
         options,
         Box::new(move |cc| {
             soundcraft_ui_egui::framework::install(&cc.egui_ctx, forced_x11)?;
@@ -389,7 +389,8 @@ fn main() -> eframe::Result {
                 if no_audio { None } else { Some(soundcraft_playback::Player::with_config(Arc::new(engine.session().clone()), &prefs.audio)) };
             let mut app = SoundApp::new(engine, player, services());
             // Nightly is updated by ArtCraft Launcher only, never from inside the app.
-            app.set_startup_update_check(!launch_profile::current().is_nightly());
+            // Do not replace the branded fork through upstream's updater.
+            app.set_startup_update_check(false);
             app.set_system_fonts(env.system_fonts());
             app.autosave_dir = env.config_dir.as_ref().map(|d| d.join("Autosave"));
             app.leftovers = app.autosave_dir.as_deref().map(soundcraft_engine::autosave::leftovers).unwrap_or_default();
