@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "billo-import"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+bravoh-daw = { git = "https://github.com/ozzaii/bravoh-daw", rev = "72337d01ce5d8e26a544729f442f1992635aeedb" }
+serde_json = "1"
