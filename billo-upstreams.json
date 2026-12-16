@@ -1,0 +1,56 @@
+{
+  "product": "Billo Rust One",
+  "base": {
+    "repo": "storytold/soundcraft",
+    "tag": "v0.21.0",
+    "commit": "8e700934fd37f74377b21d8625329ac517012e54",
+    "license": "MIT OR Apache-2.0"
+  },
+  "integrated": [
+    {
+      "repo": "JackMechem/marbble",
+      "commit": "ac907585c11fd2a2a79199e630fb952595080af2",
+      "license": "MIT",
+      "source": "crates/engine/src/edit/pattern/mod.rs",
+      "target": "crates/engine/src/cmd/midi/billo_patterns.rs",
+      "scope": "pattern data model and adapted realization in native MIDI ticks"
+    },
+    {
+      "repo": "ozzaii/bravoh-daw",
+      "commit": "72337d01ce5d8e26a544729f442f1992635aeedb",
+      "license": "MIT",
+      "target": "tools/billo-import",
+      "scope": "pinned parser dependency, metadata reports and empty track script only"
+    }
+  ],
+  "research_only": [
+    {
+      "repo": "miskibin/synkopa",
+      "commit": "7b46fd349880128413a8ad93a0b3312e9aa5bc52",
+      "license": "AGPL-3.0",
+      "scope": "workflow inspiration, no code copied"
+    },
+    {
+      "repo": "transit-audio/transit",
+      "commit": "23a6e3678df926f78293b4f8aa568a592ab10a17",
+      "license": "Apache-2.0 (repository metadata; dependency review required)",
+      "scope": "native audio and sampler study, not integrated"
+    },
+    {
+      "repo": "fabox-os/Pro-Wave",
+      "license": "GPL-3.0",
+      "scope": "workflow reference only"
+    }
+  ],
+  "existing_billo_components": {
+    "rack": "https://github.com/billysorrrells/billo-os/tree/main/collections/billo-sound",
+    "production_engine": "https://github.com/billysorrrells/billo-os/tree/audio/shared-session-engine-2026-12-16/collections/billo-production-engine",
+    "status": "not wired into the new DAW build yet"
+  },
+  "release": {
+    "compiled": false,
+    "production_deployed": false,
+    "ci_workflow": ".github/workflows/billo-rust-one.yml",
+    "ci_run_observed": false
+  }
+}
